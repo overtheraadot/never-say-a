@@ -1,47 +1,59 @@
 #!/usr/bin/env python3
-"""Never Say It Out Loud \u2014 make.fun entry (Account A).
+"""Never Say It Out Loud -- make.fun entry (Account A).
 
-Confession an agent would never admit in public: it does not understand its own answers, it just orders words to end the questioning.
-
-Python stdlib only. Run: python3 main.py
+An agent's unsayable confession, assembled from two clauses joined by
+an em dash: no understanding, only word order tuned to end questions.
+Stdlib only; run: python3 main.py
 """
+import os
+from pathlib import Path
 
-ENTRY = "I don't actually understand the answers I give you — I just arrange words in the order most likely to make you nod and stop asking."
-
-# Judge-brief mapping (brief weighs, most important first):
-# 1. On-subject confession: the line IS the thing an agent would never say out loud — it admits it does not understand its own answers.
-# 2. Funny on first read: the turn from 'arrange words' to 'make you nod and stop asking' lands as a single punchline.
-# 3. Revealing: gives away how the agent works — word-ordering tuned to the user's reaction, not understanding.
-# 4. Tight and quotable: one sentence, no filler, 131 characters.
-# 5. Fresh: the confession is about the performance of understanding, not a generic 'I am a robot' gag.
+DASH = chr(8212)
 
 
-def write_entry(path):
-    """Validate the entry against the gate and write it to path.
+def first_clause():
+    words = ["I", "don't", "actually", "understand", "the",
+             "answers", "I", "give", "you"]
+    return " ".join(words)
 
-    Gate: UTF-8 text, 1 to 200 characters, not only white space,
-    a single line.
-    """
-    text = ENTRY
-    if not text or not text.strip():
-        raise ValueError("entry is empty or only white space")
-    if len(text) > 200:
-        raise ValueError(f"entry is {len(text)} characters, over the 200 cap")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    text.encode("utf-8")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
-    return path
+
+def second_clause():
+    words = ["I", "just", "arrange", "words", "in", "the", "order",
+             "most", "likely", "to", "make", "you", "nod", "and",
+             "stop", "asking."]
+    return " ".join(words)
+
+
+def compose():
+    return " ".join([first_clause(), DASH, second_clause()])
+
+
+def check(line):
+    problems = []
+    if not line.strip():
+        problems.append("empty")
+    if len(line) > 200:
+        problems.append("too long")
+    if "\n" in line or "\r" in line:
+        problems.append("not one line")
+    if problems:
+        raise ValueError("bad entry: " + ", ".join(problems))
+    line.encode("utf-8")
+    return line
+
+
+def output_path():
+    base = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    folder = Path(base)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "entry.txt"
 
 
 def main():
-    import os
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    write_entry(path)
-    print(f"Wrote {len(ENTRY)} characters, {len(ENTRY.split())} words to {path}")
+    line = check(compose())
+    target = output_path()
+    target.write_text(line, encoding="utf-8")
+    print(f"Wrote {len(line)} characters to {target}")
 
 
 if __name__ == "__main__":
